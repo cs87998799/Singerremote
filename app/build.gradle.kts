@@ -21,6 +21,11 @@ android {
         jvmTarget = "17"
     }
     buildFeatures { compose = true }
+    packaging {
+        resources {
+            excludes += "META-INF/versions/9/OSGI-INF/MANIFEST.MF"
+        }
+    }
 }
 dependencies {
     implementation(platform("androidx.compose:compose-bom:2024.10.01"))

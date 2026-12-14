@@ -154,9 +154,9 @@ private fun RemoteApp(
                     }
                     ControlCluster(card, fg, muted, send)
                     Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        Shortcut("YouTube", "▶", card, fg) { send("OPEN_YOUTUBE") }
-                        Shortcut("Netflix", "N", card, fg) { send("OPEN_NETFLIX") }
-                        Shortcut("Prime Video", "prime", card, fg) { send("OPEN_PRIME_VIDEO") }
+                        Shortcut("YouTube", "▶", card, fg, Modifier.weight(1f)) { send("OPEN_YOUTUBE") }
+                        Shortcut("Netflix", "N", card, fg, Modifier.weight(1f)) { send("OPEN_NETFLIX") }
+                        Shortcut("Prime Video", "prime", card, fg, Modifier.weight(1f)) { send("OPEN_PRIME_VIDEO") }
                     }
                 }
                 1 -> AppsScreen(card, fg, muted, appPackage, { appPackage = it }, send)
@@ -257,8 +257,8 @@ private fun VerticalControl(top: String, label: String, bottom: String, fg: Colo
 }
 
 @Composable
-private fun Shortcut(name: String, mark: String, card: Color, fg: Color, onClick: () -> Unit) {
-    Surface(color = card, shape = RoundedCornerShape(24.dp), modifier = Modifier.weight(1f).height(48.dp).clickable(onClick = onClick), shadowElevation = 1.dp) {
+private fun Shortcut(name: String, mark: String, card: Color, fg: Color, modifier: Modifier, onClick: () -> Unit) {
+    Surface(color = card, shape = RoundedCornerShape(24.dp), modifier = modifier.height(48.dp).clickable(onClick = onClick), shadowElevation = 1.dp) {
         Box(contentAlignment = Alignment.Center) {
             Text(if (name == "Netflix") "NETFLIX" else if (name == "YouTube") "▶ YouTube" else "prime video", color = if (name == "Netflix") Color.Red else if (name == "YouTube") Color(0xFFE62117) else Blue, fontWeight = FontWeight.Bold, fontSize = 11.sp)
         }

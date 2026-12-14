@@ -200,7 +200,41 @@ private fun RemoteApp(
                     }
                 }
             }
-            Text("Remote buttons are a visual prototype until secure TV pairing is completed.", color = muted, fontSize = 10.sp, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp))
+            Text(if (remoteClient?.isConnected == true) "Securely connected to TV" else "Pair once using the code shown on your TV.", color = muted, fontSize = 10.sp, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp))
+            if (showPin) {
+                AlertDialog(
+                    onDismissRequest = { pairingSession?.close(); pairingSession = null; showPin = false },
+                    title = { Text("Pair with " + (selected?.name ?: "Android TV")) },
+                    text = {
+                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Text("Enter the 6-character code displayed on your TV.")
+                            OutlinedTextField(value = pin, onValueChange = { value -> pin = value.uppercase().filter { it.isDigit() || it in 'A'..'F' }.take(6) }, label = { Text("TV pairing code") }, singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Ascii))
+                            if (busy) LinearProgressIndicator(Modifier.fillMaxWidth())
+                        }
+                    },
+                    confirmButton = {
+                        TextButton(enabled = pin.length == 6 && !busy, onClick = {
+                            val session = pairingSession ?: return@TextButton
+                            busy = true
+                            scope.launch {
+                                val result = session.complete(pin)
+                                if (result.isSuccess) {
+                                    val target = selected
+                                    if (target != null) {
+                                        val client = AtvRemoteClient(target.host, AtvCertificateStore.identity(discoveryContext)) { reason -> status = reason }
+                                        val connected = client.connect()
+                                        remoteClient?.close()
+                                        if (connected.isSuccess) { remoteClient = client; status = "Paired and connected" }
+                                        else { client.close(); status = connected.exceptionOrNull()?.message ?: "Paired; remote connection failed" }
+                                    }
+                                } else status = result.exceptionOrNull()?.message ?: "Pairing failed"
+                                busy = false; showPin = false; pairingSession = null
+                            }
+                        }) { Text("Confirm & Pair") }
+                    },
+                    dismissButton = { TextButton(onClick = { pairingSession?.close(); pairingSession = null; showPin = false }) { Text("Cancel") } }
+                )
+            }
         }
     }
 }

@@ -62,7 +62,7 @@ private fun RemoteApp(
     var selected by remember { mutableStateOf<TvEndpoint?>(null) }
     var status by remember { mutableStateOf("Tap to find your TV") }
     var scanning by remember { mutableStateOf(false) }
-    var mode by remember { mutableIntStateOf(1) }
+    var mode by remember { mutableIntStateOf(0) }
     var numberMode by remember { mutableStateOf(false) }
     var keyboardText by remember { mutableStateOf("") }
     var appPackage by remember { mutableStateOf("") }
@@ -140,9 +140,9 @@ private fun RemoteApp(
 
             when (tab) {
                 0 -> {
-                    if (numberMode) NumberPad(card, fg, muted, send) else TouchSurface(card, fg, muted, send)
+                    if (numberMode) NumberPad(card, fg, muted, send) else if (mode == 1) TouchSurface(card, fg, muted, send) else DpadScreen(card, fg, muted, send)
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center) {
-                        listOf("Motion", "Touch", "123").forEachIndexed { i, label ->
+                        listOf("D-pad", "Touch", "123").forEachIndexed { i, label ->
                             Surface(
                                 color = if ((i == 2 && numberMode) || (i == mode && !numberMode)) Blue.copy(alpha = .16f) else card,
                                 shape = RoundedCornerShape(24.dp),
@@ -189,6 +189,54 @@ private fun RemoteApp(
 private fun RoundIcon(icon: androidx.compose.ui.graphics.vector.ImageVector, label: String, card: Color, fg: Color, tint: Color = fg, onClick: () -> Unit) {
     Surface(shape = CircleShape, color = card, modifier = Modifier.size(52.dp).clickable(onClick = onClick), shadowElevation = 2.dp) {
         Box(contentAlignment = Alignment.Center) { Icon(icon, contentDescription = label, tint = tint) }
+    }
+}
+
+@Composable
+private fun DpadScreen(card: Color, fg: Color, muted: Color, send: (String) -> Unit) {
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Box(Modifier.fillMaxWidth().height(218.dp)) {
+            // Outer directional ring
+            Surface(
+                color = fg.copy(alpha = .055f),
+                shape = CircleShape,
+                modifier = Modifier.size(210.dp).align(Alignment.Center),
+                shadowElevation = 2.dp
+            ) {
+                Box(contentAlignment = Alignment.Center) {
+                    Surface(color = card, shape = CircleShape, modifier = Modifier.size(74.dp), shadowElevation = 2.dp) {
+                        Box(Modifier.clickable { send("OK") }, contentAlignment = Alignment.Center) {
+                            Text("OK", color = fg, fontSize = 20.sp, fontWeight = FontWeight.Medium)
+                        }
+                    }
+                    IconButton(onClick = { send("UP") }, modifier = Modifier.align(Alignment.TopCenter).padding(top = 7.dp)) {
+                        Icon(Icons.Default.KeyboardArrowUp, null, tint = fg, modifier = Modifier.size(30.dp))
+                    }
+                    IconButton(onClick = { send("DOWN") }, modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 7.dp)) {
+                        Icon(Icons.Default.KeyboardArrowDown, null, tint = fg, modifier = Modifier.size(30.dp))
+                    }
+                    IconButton(onClick = { send("LEFT") }, modifier = Modifier.align(Alignment.CenterStart).padding(start = 7.dp)) {
+                        Icon(Icons.Default.KeyboardArrowLeft, null, tint = fg, modifier = Modifier.size(30.dp))
+                    }
+                    IconButton(onClick = { send("RIGHT") }, modifier = Modifier.align(Alignment.CenterEnd).padding(end = 7.dp)) {
+                        Icon(Icons.Default.KeyboardArrowRight, null, tint = fg, modifier = Modifier.size(30.dp))
+                    }
+                }
+            }
+            SmallRemoteKey("SETUP", card, fg, Modifier.align(Alignment.TopStart)) { send("SETUP") }
+            SmallRemoteKey("SOURCE", card, fg, Modifier.align(Alignment.TopEnd)) { send("SOURCE") }
+            SmallRemoteKey("EXIT", card, fg, Modifier.align(Alignment.BottomStart)) { send("EXIT") }
+            SmallRemoteKey("CH-LIST", card, fg, Modifier.align(Alignment.BottomEnd)) { send("CH_LIST") }
+        }
+    }
+}
+
+@Composable
+private fun SmallRemoteKey(label: String, card: Color, fg: Color, modifier: Modifier, onClick: () -> Unit) {
+    Surface(color = card, shape = CircleShape, modifier = modifier.size(50.dp).clickable(onClick = onClick), shadowElevation = 2.dp) {
+        Box(contentAlignment = Alignment.Center) {
+            Text(label, color = fg, fontSize = 9.sp, fontWeight = FontWeight.Medium, textAlign = TextAlign.Center)
+        }
     }
 }
 

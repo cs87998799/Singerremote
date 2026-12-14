@@ -22,6 +22,14 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.foundation.text.KeyboardOptions
+import kotlinx.coroutines.launch
+import com.singerremote.atv.AtvCertificateStore
+import com.singerremote.atv.AtvPairingSession
+import com.singerremote.atv.AtvRemoteClient
+import com.singerremote.atv.AtvKey
+
 
 private val LightBg = Color(0xFFF1F2F7)
 private val LightCard = Color(0xFFFAFAFC)
@@ -66,6 +74,13 @@ private fun RemoteApp(
     var numberMode by remember { mutableStateOf(false) }
     var keyboardText by remember { mutableStateOf("") }
     var appPackage by remember { mutableStateOf("") }
+    val discoveryContext = androidx.compose.ui.platform.LocalContext.current.applicationContext
+    var pairingSession by remember { mutableStateOf<AtvPairingSession?>(null) }
+    var pin by remember { mutableStateOf("") }
+    var showPin by remember { mutableStateOf(false) }
+    var busy by remember { mutableStateOf(false) }
+    var remoteClient by remember { mutableStateOf<AtvRemoteClient?>(null) }
+    val scope = rememberCoroutineScope()
 
     LaunchedEffect(Unit) {
         discovery.onDevices = { found ->
@@ -74,7 +89,12 @@ private fun RemoteApp(
             status = if (found.isEmpty()) "No TV found. Check Wi-Fi." else "${found.size} TV device(s) found"
         }
     }
-    val send: (String) -> Unit = { key -> status = "$key • Pairing required before sending commands" }
+    val send: (String) -> Unit = { key ->
+        val keyCodes = mapOf("UP" to AtvKey.DPAD_UP, "DOWN" to AtvKey.DPAD_DOWN, "LEFT" to AtvKey.DPAD_LEFT, "RIGHT" to AtvKey.DPAD_RIGHT, "OK" to AtvKey.DPAD_CENTER, "BACK" to AtvKey.BACK, "HOME" to AtvKey.HOME, "MENU" to AtvKey.MENU, "POWER" to AtvKey.POWER, "VOLUME_UP" to AtvKey.VOLUME_UP, "VOLUME_DOWN" to AtvKey.VOLUME_DOWN, "MUTE" to AtvKey.VOLUME_MUTE, "CHANNEL_UP" to AtvKey.CHANNEL_UP, "CHANNEL_DOWN" to AtvKey.CHANNEL_DOWN, "SOURCE" to AtvKey.TV_INPUT)
+        val client = remoteClient
+        if (client != null && client.isConnected && keyCodes.containsKey(key)) { client.sendKey(keyCodes.getValue(key)); status = "Sent " + key }
+        else status = "Pair your TV first"
+    }
 
     Scaffold(
         containerColor = bg,
@@ -130,7 +150,7 @@ private fun RemoteApp(
                                 headlineContent = { Text(d.name, color = fg) },
                                 supportingContent = { Text("${d.host}:${d.port}", color = muted) },
                                 leadingContent = { Icon(Icons.Default.Tv, null, tint = Blue) },
-                                trailingContent = { TextButton(onClick = { selected = d; status = "Device selected • Pairing is not implemented yet" }) { Text(if (selected == d) "Selected" else "Select") } },
+                                trailingContent = { TextButton(enabled = !busy, onClick = { selected = d; busy = true; scope.launch { val session = AtvPairingSession(d.host, AtvCertificateStore.identity(discoveryContext)); val result = session.start("SingerRemote"); busy = false; if (result.isSuccess) { pairingSession = session; pin = ""; showPin = true; status = "Enter TV pairing code" } else { status = result.exceptionOrNull()?.message ?: "Pairing start failed"; session.close() } } }) { Text("Pair") } },
                                 colors = ListItemDefaults.colors(containerColor = Color.Transparent)
                             )
                         }
